@@ -35,6 +35,8 @@ const server = http.createServer((req, res) => {
         let data = '';
         proxyRes.on('data', chunk => data += chunk);
         proxyRes.on('end', () => {
+          console.log('Anthropic response status:', proxyRes.statusCode);
+          console.log('Anthropic response:', data);
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(data);
         });
