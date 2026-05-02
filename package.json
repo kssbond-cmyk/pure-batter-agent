@@ -1,0 +1,9 @@
+{
+  "name": "pure-batter-agent",
+  "version": "1.0.0",
+  "description": "Pure Batter AI Agent backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
