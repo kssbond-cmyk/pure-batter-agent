@@ -1,62 +1,61 @@
 const http = require('http');
 const https = require('https');
-
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.ANTHROPIC_KEY;
-
+console.log('=== Pure Batter Agent Starting ===');
+console.log('API Key present:', API_KEY ? 'YES' : 'NO - MISSING!');
 const server = http.createServer((req, res) => {
-  // CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    res.end();
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  if (req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', apiKeyPresent: !!API_KEY }));
     return;
   }
-
   if (req.method === 'POST') {
     let body = '';
-    req.on('data', chunk => body += chunk);
+    req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
+      if (!API_KEY) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'API key missing on server' }));
+        return;
+      }
+      const postData = body;
       const options = {
         hostname: 'api.anthropic.com',
         path: '/v1/messages',
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(postData),
           'x-api-key': API_KEY,
           'anthropic-version': '2023-06-01'
         }
       };
-
       const proxyReq = https.request(options, proxyRes => {
         let data = '';
-        proxyRes.on('data', chunk => data += chunk);
+        proxyRes.on('data', chunk => { data += chunk; });
         proxyRes.on('end', () => {
-          console.log('Anthropic response status:', proxyRes.statusCode);
-          console.log('Anthropic response:', data);
-          res.writeHead(200, { 'Content-Type': 'application/json' });
+          console.log('Anthropic status:', proxyRes.statusCode);
+          console.log('Response:', data.substring(0, 200));
+          res.writeHead(proxyRes.statusCode, { 'Content-Type': 'application/json' });
           res.end(data);
         });
       });
-
       proxyReq.on('error', err => {
-        res.writeHead(500);
+        console.error('Error:', err.message);
+        res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));
       });
-
-      proxyReq.write(body);
+      proxyReq.write(postData);
       proxyReq.end();
     });
     return;
   }
-
-  res.writeHead(200);
-  res.end('Pure Batter Agent is running!');
+  res.writeHead(405);
+  res.end('Method not allowed');
 });
-
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+server.listen(PORT, () => { console.log('Server live on port', PORT); });
