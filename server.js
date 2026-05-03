@@ -59,3 +59,9 @@ const server = http.createServer((req, res) => {
   res.end('Method not allowed');
 });
 server.listen(PORT, () => { console.log('Server live on port', PORT); });
+// Keep server awake - ping every 14 minutes
+setInterval(function() {
+  var https = require('https');
+  https.get('https://pure-batter-agent.onrender.com/');
+  console.log('Keep-alive ping sent');
+}, 14 * 60 * 1000);
